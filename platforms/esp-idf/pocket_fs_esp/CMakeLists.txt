@@ -1,11 +1,14 @@
-# Ported from pocket-m5 pocket_system; the shared PocketJS sources stay pinned
-# and are compiled without modification.
-set(shared "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/pocketjs/engine/host-services")
+# Ported from pocket-m5 pocket_system. Upstream pocketjs removed
+# engine/host-services in 89162fb7 (#704), so fs.{c,h} and jscan.{c,h} are
+# vendored unmodified from pocketjs@becc0e21b678384ec31efa2b4f8d0be3aeefad5f
+# (MIT License) under src/vendor.
+set(shared "${CMAKE_CURRENT_LIST_DIR}/src/vendor")
 
 idf_component_register(
     SRCS
         "src/d1001_fs.c"
         "src/d1001_qjs.c"
+        "src/d1001_slot.c"
         "${shared}/fs.c"
         "${shared}/jscan.c"
     INCLUDE_DIRS "include"

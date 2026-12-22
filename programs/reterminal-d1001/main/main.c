@@ -38,7 +38,7 @@
 #include "worker_package.h"
 #include "pocketjs/esp32p4_ppa_lanes.h"
 #include "pocketjs/esp32p4_ppa_status.h"
-#include "pocketjs_package_app.h"
+#include "pocketjs_bundle_app.h"
 
 #define D1001_PRESENT_SCALE 1U
 #define D1001_GUEST_HEAP (8U * 1024U * 1024U)
@@ -166,11 +166,18 @@ static void start_worker_http(d1001_host *host) {
   };
 }
 
+static bool package_has_feature(const d1001_package *package, const char *name) {
+  bool enabled = false;
+  return pocket_idf_package_feature(&package->facts, name, &enabled) ==
+             POCKET_PACKAGE_OPEN_OK &&
+         enabled;
+}
+
 static void before_tick(void *context) {
   d1001_host *host = context;
   if (host->worker_ui != NULL)
     assert(pocket_worker_ui_latch(host->worker_ui) == POCKET_WORKER_OK);
-  if ((host->package.facts.features & POCKET_IDF_FEATURE_AUDIO_PCM) != 0U)
+  if (package_has_feature(&host->package, "audio.pcm"))
     pocket_audio_latch();
 }
 
@@ -190,7 +197,6 @@ static void interrupt_guest(void *context) {
 }
 
 static esp_err_t start_guest(d1001_host *host) {
-  const uint32_t features = host->package.facts.features;
   esp_err_t err = pocket_audio_setup(host->board.system_i2c);
   if (err != ESP_OK)
     return err;
@@ -231,17 +237,17 @@ static esp_err_t start_guest(d1001_host *host) {
   JSContext *realm = pocket_guest_idf_context(host->guest);
   if (realm == NULL)
     return ESP_ERR_INVALID_STATE;
-  if ((features & POCKET_IDF_FEATURE_AUDIO_PCM) != 0U) {
+  if (package_has_feature(&host->package, "audio.pcm")) {
     err = pocket_audio_install(realm);
     if (err != ESP_OK)
       return err;
   }
-  if ((features & POCKET_IDF_FEATURE_FS) != 0U) {
+  if (package_has_feature(&host->package, "data.fs")) {
     err = d1001_fs_install(realm);
     if (err != ESP_OK)
       return err;
   }
-  if ((features & POCKET_IDF_FEATURE_DEVICE) != 0U) {
+  if (package_has_feature(&host->package, "system.device")) {
     err = pocket_device_install(realm);
     if (err != ESP_OK)
       return err;
@@ -358,7 +364,7 @@ static void stop_guest(d1001_host *host) {
     host->worker = NULL;
   }
   pocket_audio_teardown();
-  if ((host->package.facts.features & POCKET_IDF_FEATURE_FS) != 0U)
+  if (package_has_feature(&host->package, "data.fs"))
     d1001_fs_teardown();
   d1001_panel_teardown();
   if (host->runtime != NULL) {
@@ -525,12 +531,12 @@ static esp_err_t restart_runtime(d1001_host *host) {
       d1001_hot_phase_apply(host->hot_phase, D1001_HOT_EVENT_RESTART_BEGIN);
   select_package_for_orientation(host);
   esp_err_t err = ESP_OK;
-  if ((host->package.facts.features & POCKET_IDF_FEATURE_FS) != 0U) {
-    err = d1001_fs_init(host->package.facts.slot);
+  if (package_has_feature(&host->package, "data.fs")) {
+    err = d1001_fs_init(host->package.slot);
     if (err != ESP_OK)
       return err;
   }
-  if ((host->package.facts.features & POCKET_IDF_FEATURE_DEVICE) != 0U) {
+  if (package_has_feature(&host->package, "system.device")) {
     err = pocket_device_setup();
     if (err != ESP_OK)
       return err;
@@ -551,7 +557,7 @@ static void run_app(void *context) {
 #endif
   host.package = *(d1001_package *)context;
   start_display(&host);
-  if ((host.package.facts.features & POCKET_IDF_FEATURE_DEVICE) != 0U)
+  if (package_has_feature(&host.package, "system.device"))
     ESP_ERROR_CHECK(pocket_device_setup());
   d1001_wifi_start();
   start_worker_http(&host);
@@ -624,8 +630,8 @@ static void run_app(void *context) {
       select_package_for_orientation(&host);
       esp_err_t err = ESP_OK;
       /* stop_guest unbound data.fs; rebind it or the app loses its HA config. */
-      if ((host.package.facts.features & POCKET_IDF_FEATURE_FS) != 0U)
-        err = d1001_fs_init(host.package.facts.slot);
+      if (package_has_feature(&host.package, "data.fs"))
+        err = d1001_fs_init(host.package.slot);
       if (err == ESP_OK)
         err = create_display(&host);
       if (err == ESP_OK)
@@ -681,8 +687,8 @@ static void run_app(void *context) {
 void app_main(void) {
   static d1001_package package;
   d1001_package_select(&package);
-  if ((package.facts.features & POCKET_IDF_FEATURE_FS) != 0U)
-    ESP_ERROR_CHECK(d1001_fs_init(package.facts.slot));
+  if (package_has_feature(&package, "data.fs"))
+    ESP_ERROR_CHECK(d1001_fs_init(package.slot));
   const BaseType_t created = xTaskCreatePinnedToCoreWithCaps(
       run_app, "pocketjs_d1001", D1001_GUEST_STACK, &package, 1, NULL, 0,
       MALLOC_CAP_SPIRAM);
