@@ -8,7 +8,7 @@ As defined in [`AGENTS.md`](../AGENTS.md), hardware ownership and application it
 
 1. **Firmware & BSP layer** ([`platforms/esp-idf`](../platforms/esp-idf), [`programs/reterminal-d1001`](../programs/reterminal-d1001)): Owns hardware drivers, input arbitration, Wi-Fi preset management, storage, and native capabilities. Features are implemented, hardware-validated, and registered in [`programs/reterminal-d1001/pocket.host.json`](../programs/reterminal-d1001/pocket.host.json) before apps can consume them.
    - `d1001_board` initializes I2C buses, PCA9535, panel power/reset, the DPI panel, and backlight; it returns handles, creates no tasks, and has no LVGL dependency.
-   - Other native components: `d1001_audio`, `pocket_fs_esp`, `pocket_http_esp`, `pocket_wifi_esp`, `pocket_worker_esp`, `pocket_hot_push_esp`.
+   - Other native components: `d1001_audio`, `d1001_power`, `d1001_imu`, `d1001_camera`, `pocket_fs_esp`, `pocket_http_esp`, `pocket_wifi_esp`, `pocket_worker_esp`, `pocket_hot_push_esp`.
 2. **Guest application layer** (`apps/*`): Apps run inside an isolated `quickjs-ng 0.14.0` realm, declare required capabilities in `pocket.app.json`, and call only registered host capabilities and status APIs. Apps never hold Wi-Fi credentials or access raw hardware buses.
 3. **Device data boundary**: Deployment credentials and per-device entity maps live in the `storage` partition (`data.fs` per-slot isolation) or git-ignored `programs/reterminal-d1001/sdkconfig.local`, never inside committed app packages.
 
@@ -16,10 +16,12 @@ As defined in [`AGENTS.md`](../AGENTS.md), hardware ownership and application it
 
 - **Registered in [`pocket.host.json`](../programs/reterminal-d1001/pocket.host.json)**:
   `audio.pcm` (ES8311 speaker output), `data.fs`, `input.buttons`, `input.touch`, `net.http`, `runtime.worker`, `system.device`, `system.wifi`, `text.glyphs.baked`.
-- **Hardware BSP expansion in progress (not yet registered)**:
-  ES7210 dual-mic capture (`audio.capture`), SC2356 MIPI-CSI camera (`camera.qr` / `camera.photo`), LSM6DS3TR 6-axis IMU (`motion` input and tamper/tap-wake sensing), and Mini-PCIe 4G LTE cellular connectivity for Wi-Fi-free deployments.
+- **Panel native bindings (`globalThis.d1001`, not separate `pocket.host.json` keys)**:
+  `d1001.readPower()` (`d1001_power`, battery mV/%, USB 5V presence, charge state) and `d1001.readSensors()` (`d1001_imu`, LSM6DS3TR-C accel/gyro/temperature).
+- **Phase 1 BSPs / planned (not yet registered in `pocket.host.json`)**:
+  ES7210 dual-mic capture (`d1001_audio` RX), SC2356 MIPI-CSI camera (`d1001_camera`), IMU `INT1` tap/wake routing, and Mini-PCIe 4G LTE cellular connectivity.
 
-## Display, touch, and input arbitration (M3)
+## Display, touch, and input arbitration
 
 ### Rendering and DMA budget
 
@@ -50,7 +52,7 @@ bun run app:push apps/input-test
 
 Counts touch hits in the four corners and center, counts GPIO3/`CIRCLE` presses, and automatically scrolls an 80-row virtual list in both directions. Physical touch and button hits require verification on real hardware; run [`tools/d1001-input-acceptance.sh`](../tools/d1001-input-acceptance.sh) for the guided timeout, wake, button, rotation, and touch acceptance sequence.
 
-## Storage, LEDs, backlight, and Wi-Fi (M4)
+## Storage, LEDs, backlight, and Wi-Fi
 
 ### System services self-test (`apps/system-test`)
 
@@ -83,4 +85,4 @@ No Wi-Fi credentials are committed; local settings belong in ignored `programs/r
 - [`apps/worker-http`](../apps/worker-http/README.md): Embedded factory fallback (`source=embedded`). Runs a worker with one `http` node polling `http://192.168.77.126:8123/` every 5 seconds until STA is online, publishing status, byte count, and errors to the UI `progress` channel and serial console.
 - [`apps/field-ops-panel`](../apps/field-ops-panel/README.md): Forkable industrial HMI baseline (`ess` / `charger` / `lorawan` profiles, live themes, commit→readback receipts, offline cache lockout, alarm `VirtualList`).
 - [`apps/ha-panel`](../apps/ha-panel/README.md): Forkable Home Assistant panel with virtual/onboard/HA light adapters, dimmer, RTC/SNTP settings, and local mock server.
-- [`apps/showroom-ha-panel`](../apps/showroom-ha-panel/README.md): Independent bilingual CN/EN HA showroom console (`dev.pocket-nexus.d1001.showroom-ha-panel`) with tap audio (`audio.pcm`), slot-local `data.fs` provisioning, RGB/HS color-wheel dimmer, and action triggers.
+- [`apps/showroom-ha-panel`](../apps/showroom-ha-panel/README.md): Independent bilingual CN/EN HA showroom console (`dev.pocket-nexus.d1001.showroom-ha-panel`) with tap audio (`audio.pcm`), `d1001.readPower()` battery/USB badge, slot-local `data.fs` provisioning, RGB/HS color-wheel dimmer, and action triggers.

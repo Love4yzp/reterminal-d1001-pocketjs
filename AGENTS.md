@@ -37,7 +37,7 @@ Every task is firmware, app or device data. A task needing both firmware and app
 
 ## Apps
 
-- `apps/showroom-ha-panel`: showroom console. `apps/ha-panel`: generic dashboard. They keep independent app ids, tests, fonts, mocks and previews; showroom behavior must not leak into `apps/ha-panel`.
+- `apps/showroom-ha-panel`: showroom console (`showroom:fonts`, `showroom:preview`, `showroom:mock-ha`). `apps/ha-panel`: generic dashboard (`fonts`, `preview`). `apps/field-ops-panel`: industrial ops dashboard (`ops:fonts`, `ops:preview`, `ops:mock`). They keep independent app ids, tests, fonts, mocks and previews; showroom behavior must not leak into `apps/ha-panel`.
 - `apps/worker-http` (worker GET, embedded default), `apps/system-test` (persistence/device/Wi-Fi), `apps/input-test` (input/scroll), `apps/hello-d1001` (minimal push check).
 - Load `skills/pocketjs-app-dev/SKILL.md` for commands.
 - Build the smallest vertical slice that works on the device, using only registered capabilities, a live backend or a requested fixture. No placeholder states, adapter seams, runtime schema validators, focus/state machines or tests for unwired features; record those as one-line follow-ups.
@@ -49,7 +49,7 @@ Every task is firmware, app or device data. A task needing both firmware and app
 
 | Change | Required |
 |---|---|
-| App | fonts when text changed (`bun run fonts` / `bun run showroom:fonts`), `bun run pocket check`, `bun test apps/<app> tools/partitions.test.ts`, preview `--smoke` or `--only=<shot>` for touched screens and the full preview of the changed orientation before its commit (`bun run preview` / `bun run showroom:preview`); view each rendered screenshot once |
+| App | fonts when text changed (`fonts` / `showroom:fonts` / `ops:fonts`), `bun run pocket check`, `bun test apps/<app> tools/partitions.test.ts`, preview `--smoke` or `--only=<shot>` for touched screens and the full preview of the changed orientation before its commit (`preview` / `showroom:preview` / `ops:preview`); view each rendered screenshot once |
 | Shared panel or flash layout | `bun test apps/ha-panel apps/showroom-ha-panel tools/partitions.test.ts` |
 | Firmware, board, host config, `partitions.csv`, preview harness, release | host export, ESP-IDF build, preview `--all`, flash, 30 s serial capture |
 
