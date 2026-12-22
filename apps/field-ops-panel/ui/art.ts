@@ -39,17 +39,13 @@ export const ICONS = {
   "alarm-alert": "art/alarm-alert.svg",
   "alarm-secondary": "art/alarm-secondary.svg",
   "alarm-text": "art/alarm-text.svg",
-  "back-text": "art/back-text.svg",
-  "chevron-secondary": "art/chevron-secondary.svg",
   "cog-secondary": "art/cog-secondary.svg",
   "cog-text": "art/cog-text.svg",
   "control-secondary": "art/control-secondary.svg",
   "control-text": "art/control-text.svg",
   "home-secondary": "art/home-secondary.svg",
   "home-text": "art/home-text.svg",
-  "power-text": "art/power-text.svg",
   "wifi-secondary": "art/wifi-secondary.svg",
-  "wifi-text": "art/wifi-text.svg",
 } as const;
 
 export type IconName = keyof typeof ICONS;
