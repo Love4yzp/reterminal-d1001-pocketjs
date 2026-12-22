@@ -98,6 +98,56 @@ describe("production HA engine", () => {
     expect(urls.filter(url => url.endsWith("/api/"))).toHaveLength(2);
   });
 
+  test("backs off transient connect errors quickly instead of stalling 30s on first failure", async () => {
+    const urls: string[] = [];
+    let attempts = 0;
+    const engine = new HaEngine(async request => {
+      urls.push(request.url);
+      attempts += 1;
+      if (attempts < 3) throw new Error("connect: ESP_FAIL to ha.local");
+      return { code: 200, body: JSON.stringify({ message: "API running." }) };
+    }, () => {});
+    engine.setConfig(config());
+    engine.tick();
+    await engine.idle();
+    expect(attempts).toBe(1);
+    for (let i = 0; i < 20; i += 1) engine.tick();
+    await engine.idle();
+    expect(attempts).toBe(2);
+    for (let i = 0; i < 50; i += 1) engine.tick();
+    await engine.idle();
+    expect(attempts).toBe(3);
+  });
+
+  test("retries an unavailable light on the error cadence rather than waiting five minutes", async () => {
+    let polls = 0;
+    const events: WorkerEvent[] = [];
+    const engine = new HaEngine(async request => {
+      if (request.url.endsWith("/api/")) return { code: 200, body: JSON.stringify({ message: "API running." }) };
+      if (request.url.includes("light.main")) {
+        polls += 1;
+        return {
+          code: 200,
+          body: polls === 1
+            ? JSON.stringify({ state: "unavailable", attributes: {} })
+            : JSON.stringify({ state: "on", attributes: { brightness: 180 } }),
+        };
+      }
+      return { code: 200, body: JSON.stringify({ state: "48" }) };
+    }, event => events.push(event));
+    engine.setConfig(config());
+    await connected(engine);
+    engine.tick();
+    await engine.idle();
+    expect(polls).toBe(1);
+    for (let i = 0; i < 300; i += 1) engine.tick();
+    await engine.idle();
+    expect(polls).toBe(2);
+    expect(events).toContainEqual(expect.objectContaining({
+      type: "entity-light", lightId: "remote", light: expect.objectContaining({ on: true, brightness: 180 }),
+    }));
+  });
+
   test("runs a keyed light command while a sensor poll is still blocked", async () => {
     const network = deferredExecutor(url => url.includes("sensor.example_temperature"));
     const events: WorkerEvent[] = [];

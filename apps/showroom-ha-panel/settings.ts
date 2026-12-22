@@ -74,7 +74,11 @@ export interface ScreenOffNative {
 export function createScreenOffControl(native: ScreenOffNative | undefined): ScreenOffControl {
   return {
     apply(seconds) {
-      return typeof native?.setScreenOffSeconds === "function" ? native.setScreenOffSeconds(seconds) === true : false;
+      try {
+        return typeof native?.setScreenOffSeconds === "function" ? native.setScreenOffSeconds(seconds) === true : false;
+      } catch {
+        return false;
+      }
     },
   };
 }

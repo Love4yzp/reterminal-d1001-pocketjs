@@ -58,37 +58,65 @@ export function screenOffNative(): ScreenOffNative | undefined {
 }
 
 export function readLandscape(): boolean {
-  return native()?.landscape() === true;
+  try {
+    return native()?.landscape?.() === true;
+  } catch {
+    return false;
+  }
 }
 
 export function requestLandscape(landscape: boolean): boolean {
-  return native()?.setLandscape(landscape) === true;
+  try {
+    return native()?.setLandscape?.(landscape) === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Keep the UI session across the native orientation restart. */
 export function savePanelState(json: string): boolean {
-  return native()?.savePanelState(json) === true;
+  try {
+    return native()?.savePanelState?.(json) === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Read and clear the native session snapshot; empty when none is pending. */
 export function takePanelState(): string {
-  const value = native()?.takePanelState();
-  return typeof value === "string" ? value : "";
+  try {
+    const value = native()?.takePanelState?.();
+    return typeof value === "string" ? value : "";
+  } catch {
+    return "";
+  }
 }
 
 export function readRtcSeconds(): number | null {
-  const value = native()?.readRtc() ?? -1;
-  return Number.isSafeInteger(value) && value > 0 ? value : null;
+  try {
+    const value = native()?.readRtc?.() ?? -1;
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export function readUtcOffsetMinutes(): number {
-  const value = native()?.utcOffsetMinutes() ?? 0;
-  return Number.isSafeInteger(value) && Math.abs(value) <= 24 * 60 ? value : 0;
+  try {
+    const value = native()?.utcOffsetMinutes?.() ?? 0;
+    return Number.isSafeInteger(value) && Math.abs(value) <= 24 * 60 ? value : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function syncNativeClock(): ClockSyncState {
-  const value = native()?.syncClock() ?? "offline";
-  return value === "pending" || value === "synchronized" || value === "offline" ? value : "error";
+  try {
+    const value = native()?.syncClock?.() ?? "offline";
+    return value === "pending" || value === "synchronized" || value === "offline" ? value : "error";
+  } catch {
+    return "error";
+  }
 }
 
 const UNAVAILABLE_POWER: PowerInfo = {
@@ -233,13 +261,17 @@ export function readHaConfig(): PanelHaConfig {
 }
 
 export function setNativeRgb(color: readonly [number, number, number]): boolean {
-  return native()?.setRgb(...color) ?? false;
+  try {
+    return native()?.setRgb?.(...color) ?? false;
+  } catch {
+    return false;
+  }
 }
 
 /** The running ESP-IDF image version, or 未知 when unavailable. */
 export function readFirmwareVersion(language: Language = "zh"): string {
   try {
-    const version = native()?.firmwareVersion();
+    const version = native()?.firmwareVersion?.();
     return typeof version === "string" && version.length > 0 ? version : unknownText(language);
   } catch {
     return unknownText(language);
@@ -259,9 +291,14 @@ export interface NetworkInfo {
 }
 
 export function readNetwork(language: Language = "zh"): NetworkInfo {
-  const status = wifiStatus() as (WifiStatus & { rssi?: number }) | null;
-  const connected = status?.state === "connected" && status.ssid.length > 0;
   const fallback = notConnectedText(language);
+  let status: (WifiStatus & { rssi?: number }) | null = null;
+  try {
+    status = wifiStatus() as (WifiStatus & { rssi?: number }) | null;
+  } catch {
+    status = null;
+  }
+  const connected = status?.state === "connected" && typeof status.ssid === "string" && status.ssid.length > 0;
   return {
     connected,
     ssid: connected ? status!.ssid : fallback,
@@ -302,10 +339,18 @@ function wifiOps(): PresetWifiOps | undefined {
 
 /** Backlight percent, or null when the host has no device module. */
 export function readBacklight(): number | null {
-  const brightness = deviceStatus()?.display?.brightness;
-  return typeof brightness === "number" && Number.isFinite(brightness) ? brightness : null;
+  try {
+    const brightness = deviceStatus()?.display?.brightness;
+    return typeof brightness === "number" && Number.isFinite(brightness) ? brightness : null;
+  } catch {
+    return null;
+  }
 }
 
 export function writeBacklight(percent: number): boolean {
-  return setBrightness(percent);
+  try {
+    return setBrightness(percent);
+  } catch {
+    return false;
+  }
 }

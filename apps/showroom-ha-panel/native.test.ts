@@ -17,9 +17,13 @@ import {
   readLandscape,
   readNetwork,
   readPower,
+  readRtcSeconds,
+  readUtcOffsetMinutes,
   requestLandscape,
   requestNextPreset,
   savePanelState,
+  setNativeRgb,
+  syncNativeClock,
   takePanelState,
   UNKNOWN_TEXT,
 } from "./native";
@@ -283,5 +287,31 @@ describe("HA configuration source", () => {
     expect(config.baseUrl).toBe("");
     expect(config.token).toBe("");
     expect(config.entityMap).toBeUndefined();
+  });
+});
+
+describe("native capability isolation", () => {
+  test("degrades safely when d1001 or wifi bindings are partial or throw", () => {
+    globalWithNative.d1001 = {
+      firmwareVersion: () => "test",
+      landscape: () => { throw new Error("boom"); },
+      setLandscape: () => { throw new Error("boom"); },
+      savePanelState: () => { throw new Error("boom"); },
+      takePanelState: () => { throw new Error("boom"); },
+    };
+    globalWithWifi.wifi = {
+      status: () => { throw new Error("wifi fault"); },
+      setEnabled: () => true,
+      connect: () => false,
+    };
+    expect(readLandscape()).toBe(false);
+    expect(requestLandscape(true)).toBe(false);
+    expect(savePanelState("{}")).toBe(false);
+    expect(takePanelState()).toBe("");
+    expect(readRtcSeconds()).toBeNull();
+    expect(readUtcOffsetMinutes()).toBe(0);
+    expect(syncNativeClock()).toBe("offline");
+    expect(setNativeRgb([1, 2, 3])).toBe(false);
+    expect(readNetwork().connected).toBe(false);
   });
 });
