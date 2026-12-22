@@ -155,10 +155,6 @@ export function BulbChip(props: { tone: LightTone; left: number; top: number; si
   );
 }
 
-export function bulbIcon(tone: LightTone): IconName {
-  return TONE_ICON[tone];
-}
-
 export function Divider(props: { left: number; top: number; width: number }) {
   return <View class="absolute" style={{ insetL: props.left, insetT: props.top, width: props.width, height: 1, bgColor: theme.divider }} />;
 }

@@ -240,6 +240,7 @@ function Panel() {
   });
   dispatch({ type: "clock", clockEpochSeconds: readRtcSeconds(), clockSynced: false });
   if (config.configError) console.error(`[ha-panel] HA config: ${config.configError}`);
+  else if (!configured) console.warn("[ha-panel] HA config: missing ha-panel.json in data.fs");
   console.log("[ha-panel] dashboard: console, lights, sensors, dimmer, settings");
   console.log(`[ha-panel] audio.pcm: ${uiSoundReady() ? "active" : "unavailable"}`);
   console.log(`[showroom] power: ${powerLogLine(initialPower)}`);
@@ -255,7 +256,13 @@ function Panel() {
     if (config.selftest && onboardLightId && frame === 60)
       dispatch({ type: "set-color", lightId: onboardLightId, hue: 0, saturation: 70 });
     for (const record of events.observe()) {
-      const event: WorkerEvent = decodeMessage<WorkerEvent>(record.copy());
+      let event: WorkerEvent;
+      try {
+        event = decodeMessage<WorkerEvent>(record.copy());
+      } catch (error) {
+        console.error(`[ha-panel] malformed HA event: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
       if (event.type === "status") {
         dispatch({
           type: "ha",

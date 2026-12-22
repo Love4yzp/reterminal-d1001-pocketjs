@@ -20,7 +20,7 @@ export const LIGHT_INFO: Record<LightId, LightInfo> = {
   remote: { name: "客厅灯", chip: "客厅", tag: "Home Assistant" },
 };
 
-export const UNAVAILABLE_TEXT = "未连接 HA";
+const UNAVAILABLE_TEXT = "未连接 HA";
 
 export function lightStatusText(state: PanelState, lightId: LightId): string {
   if (!isLightAvailable(state, lightId)) return UNAVAILABLE_TEXT;

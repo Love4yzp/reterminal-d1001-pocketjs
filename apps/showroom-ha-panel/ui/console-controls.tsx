@@ -4,7 +4,7 @@ import { pick, type Language } from "../i18n";
 import { lightInfo, lightStatusText, lightTone } from "../lights";
 import { availableLights, isLightAvailable, type LightId, type PanelAction, type PanelState } from "../model";
 import { tileIntent, type NavEvent } from "../navigation";
-import { actionButtonLabel, SHOWROOM, showroomAction } from "../showroom";
+import { actionButtonLabel, showroomAction } from "../showroom";
 import { theme } from "../theme";
 import { BulbChip, Pressable, Switch, type Box } from "./primitives";
 import { LoadingDots } from "./loading-dots";
@@ -88,8 +88,4 @@ export function ActionButton(props: {
       ) : <LoadingDots centerX={props.box.width / 2} centerY={props.box.height / 2} />}
     </Pressable>
   );
-}
-
-export function homeActionIds(): readonly string[] {
-  return SHOWROOM.home.actions;
 }

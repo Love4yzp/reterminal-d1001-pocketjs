@@ -40,15 +40,26 @@ export function buildTapPcm(): WavPcm {
 }
 
 const listeners = new Set<UiFeedbackListener>();
-const player = createWavPlayer();
-player.setVolume(1);
-const playerReady = player.loadPcm(buildTapPcm());
+let player: ReturnType<typeof createWavPlayer> | null = null;
+let playerReady = false;
+try {
+  player = createWavPlayer();
+  player.setVolume(1);
+  playerReady = player.loadPcm(buildTapPcm());
+} catch {
+  player = null;
+  playerReady = false;
+}
 
 function playTap(): void {
-  if (!playerReady) return;
-  // Restart from frame zero every time; a queued click must not tail the last one.
-  player.stop();
-  player.play();
+  if (!playerReady || !player) return;
+  try {
+    // Restart from frame zero every time; a queued click must not tail the last one.
+    player.stop();
+    player.play();
+  } catch {
+    playerReady = false;
+  }
 }
 
 listeners.add((kind) => {
@@ -57,7 +68,13 @@ listeners.add((kind) => {
 
 /** Decoupled UI event. Components only emit; the audio player owns playback. */
 export function emitUiFeedback(kind: UiFeedbackKind): void {
-  for (const listener of listeners) listener(kind);
+  for (const listener of listeners) {
+    try {
+      listener(kind);
+    } catch {
+      // Keep UI interactions isolated from optional feedback listeners.
+    }
+  }
 }
 
 /** Test/extension hook; returns an unsubscribe function. */
@@ -68,7 +85,12 @@ export function subscribeUiFeedback(listener: UiFeedbackListener): () => void {
 
 /** Pump nearest-frame PCM and drain the audio player's poll queue. */
 export function pumpUiFeedback(): void {
-  player.pump();
+  if (!player) return;
+  try {
+    player.pump();
+  } catch {
+    playerReady = false;
+  }
 }
 
 /** True when the host mounted audio.pcm and the click stream was created. */

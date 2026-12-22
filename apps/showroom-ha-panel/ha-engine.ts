@@ -56,6 +56,7 @@ const ERROR_RETRY_TICKS = 300;
 // Wi-Fi usually gets its address a few seconds after the app starts; probe
 // again soon instead of leaving HA offline for a full error interval.
 const NO_ADDRESS_RETRY_TICKS = 20;
+const CONNECT_BACKOFF_TICKS = [20, 50, 100, ERROR_RETRY_TICKS] as const;
 const NO_ADDRESS = "the network has no address";
 const HEARTBEAT_TICKS = 3_000;
 const WEATHER_TICKS = 6_000;
@@ -67,6 +68,7 @@ export class HaEngine {
   private tickCount = 0;
   private epoch = 0;
   private heartbeatDue = 0;
+  private heartbeatFailures = 0;
   private heartbeatInFlight = false;
   private readonly lanes = new SerialLanes();
   private readonly inFlight = new Set<string>();
@@ -87,6 +89,7 @@ export class HaEngine {
     this.connected = false;
     this.epoch += 1;
     this.heartbeatDue = 0;
+    this.heartbeatFailures = 0;
     this.heartbeatInFlight = false;
     for (const key of Object.keys(this.due)) delete this.due[key];
     for (const key of Object.keys(this.revisions)) delete this.revisions[key];
@@ -150,13 +153,21 @@ export class HaEngine {
         }
       }
       this.connected = true;
+      this.heartbeatFailures = 0;
       this.heartbeatDue = this.tickCount + HEARTBEAT_TICKS;
       this.publishStatus();
     } catch (error) {
       if (epoch !== this.epoch) return;
       this.connected = false;
       const message = this.errorMessage(error);
-      this.heartbeatDue = this.tickCount + (message.includes(NO_ADDRESS) ? NO_ADDRESS_RETRY_TICKS : ERROR_RETRY_TICKS);
+      if (message.includes(NO_ADDRESS)) {
+        this.heartbeatFailures = 0;
+        this.heartbeatDue = this.tickCount + NO_ADDRESS_RETRY_TICKS;
+      } else {
+        const delay = CONNECT_BACKOFF_TICKS[Math.min(this.heartbeatFailures, CONNECT_BACKOFF_TICKS.length - 1)]!;
+        this.heartbeatFailures += 1;
+        this.heartbeatDue = this.tickCount + delay;
+      }
       this.publishStatus(message, true);
     } finally {
       this.heartbeatInFlight = false;
@@ -241,6 +252,7 @@ export class HaEngine {
         const light = parseLightEntity(response.body, fallback);
         if (!light) {
           this.publishEntityError("light", lightId, "unavailable", "light entity is unavailable or malformed");
+          this.due[key] = this.tickCount + ERROR_RETRY_TICKS;
           return;
         }
         this.fallback[lightId] = light;

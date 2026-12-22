@@ -44,6 +44,7 @@ Local WASM previews require only [Bun](https://bun.sh/) (`>= 1.4.4`):
 ```sh
 git submodule update --init third_party/pocketjs
 bun install
+bun third_party/pocketjs/tools/wasm.ts   # builds platforms/web/pocketjs.wasm once
 
 # Render smoke PNGs in the local WASM host (no device required)
 bun run preview --smoke

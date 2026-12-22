@@ -7,13 +7,12 @@ const productionFiles = [
   "showroom.ts",
   "ui/home-screen.tsx",
   "ui/landscape-screen.tsx",
-  "ui/showroom-cards.tsx",
   "ui/console-controls.tsx",
 ];
 
 describe("showroom console UI", () => {
-  test("sensor cards and details show loading dots only for a pending null value", () => {
-    for (const path of ["ui/showroom-cards.tsx", "ui/sensors-screen.tsx"]) {
+  test("sensor details show loading dots only for a pending null value", () => {
+    for (const path of ["ui/sensors-screen.tsx"]) {
       const source = readFileSync(new URL(path, import.meta.url), "utf8");
       const condition = source.match(/\{([^{}]+)\? <LoadingDots/)!;
       expect(condition, path).not.toBeNull();

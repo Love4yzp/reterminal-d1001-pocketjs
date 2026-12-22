@@ -44,6 +44,7 @@ Seeed reTerminal D1001（ESP32-P4 + 8 英寸 800×1280 JD9365 MIPI-DSI 触摸屏
 ```sh
 git submodule update --init third_party/pocketjs
 bun install
+bun third_party/pocketjs/tools/wasm.ts   # 首次构建本地预览用 WASM 内核
 
 # 在本地 WASM 宿主中渲染横竖屏冒烟截图（无需连接硬件）
 bun run preview --smoke

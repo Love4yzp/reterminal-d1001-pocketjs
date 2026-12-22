@@ -12,24 +12,9 @@ export interface LightInfo {
   tag: string;
 }
 
-interface LightInfoEntry extends LightInfo {
-  nameEn: string;
-  chipEn: string;
-  tagEn: string;
-}
-
-// Names are fixed rather than taken from HA's friendly_name: every CJK glyph
-// the panel draws has to be baked into the font subset at build time.
-export const LIGHT_INFO: Record<LightId, LightInfoEntry> = {
-  desk: { name: "书桌灯", nameEn: "Desk Lamp", chip: "书桌灯", chipEn: "Desk", tag: "虚拟设备", tagEn: "Virtual" },
-  shelf: { name: "书架灯", nameEn: "Shelf Lamp", chip: "书架灯", chipEn: "Shelf", tag: "虚拟设备", tagEn: "Virtual" },
-  onboard: { name: "板载 RGB", nameEn: "Onboard RGB", chip: "板载", chipEn: "Onboard", tag: "板载 RGB", tagEn: "Onboard RGB" },
-  remote: { name: "展厅主灯", nameEn: "Main Light", chip: "主灯", chipEn: "Main", tag: "Home Assistant", tagEn: "Home Assistant" },
-};
-
 /** Not-ready states render as LoadingDots, so they carry no text. */
-export const UNAVAILABLE_TEXT = "";
-export const PENDING_TEXT = "";
+const UNAVAILABLE_TEXT = "";
+const PENDING_TEXT = "";
 
 export function lightInfo(state: PanelState, lightId: LightId, language: Language = "zh"): LightInfo {
   const info = state.lightInfo[lightId];
@@ -46,6 +31,7 @@ export function lightStatusText(state: PanelState, lightId: LightId, language: L
   if (availability === "stale") return pick(language, "过期", "Stale");
   if (availability === "unavailable") return pick(language, "不可用", "Unavailable");
   if (state.lightErrors[lightId]) return pick(language, "更新失败", "Update failed");
+  if (availability === "offline" && state.haConnected) return pick(language, "不可用", "Unavailable");
   if (!isLightAvailable(state, lightId) && availability !== "read-only") return UNAVAILABLE_TEXT;
   const light = state.lights[lightId];
   const value = light.on

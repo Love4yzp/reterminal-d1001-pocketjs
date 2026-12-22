@@ -7,7 +7,7 @@ import { theme } from "../theme";
 import type { IconName } from "./art";
 import { Divider, Icon, Pressable } from "./primitives";
 
-export const NAV_TOP = 576;
+const NAV_TOP = 576;
 
 const ICON: Record<Tab, { active: IconName; idle: IconName }> = {
   home: { active: "home-primary", idle: "home-secondary" },
