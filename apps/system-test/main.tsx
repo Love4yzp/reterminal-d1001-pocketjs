@@ -1,10 +1,70 @@
-import { setBrightness, setSwitch } from "@pocketjs/framework/device";
 import { file, write } from "@pocketjs/framework/fs";
 import { onFrame } from "@pocketjs/framework/lifecycle";
 import { mount } from "@pocketjs/framework/solid";
 import { Text, View } from "@pocketjs/framework/solid/components";
-import { scanNetworks, wifiStatus } from "@pocketjs/framework/wifi";
 import { createSignal } from "solid-js";
+
+interface DeviceOps {
+  status(): string;
+  setBrightness(percent: number): boolean;
+  setSwitch(id: string, on: boolean): boolean;
+}
+
+interface WifiOps {
+  status(): string;
+  setEnabled(on: boolean): boolean;
+  connect(slot: number): boolean;
+  scan?(): boolean;
+}
+
+interface WifiStatus {
+  state: string;
+  scanning?: boolean;
+  networks?: unknown[];
+  error?: string;
+}
+
+function deviceHost(): DeviceOps | null {
+  const ns = (globalThis as { device?: unknown }).device;
+  if (!ns || typeof ns !== "object") return null;
+  const ops = ns as Partial<DeviceOps>;
+  return typeof ops.status === "function" && typeof ops.setBrightness === "function"
+    ? (ops as DeviceOps)
+    : null;
+}
+
+function setBrightness(value: number): boolean {
+  return deviceHost()?.setBrightness(Math.max(0, Math.min(100, Math.round(value)))) ?? false;
+}
+
+function setSwitch(id: string, on: boolean): boolean {
+  return deviceHost()?.setSwitch(id, on) ?? false;
+}
+
+function wifiHost(): WifiOps | null {
+  const ns = (globalThis as { wifi?: unknown }).wifi;
+  if (!ns || typeof ns !== "object") return null;
+  const ops = ns as Partial<WifiOps>;
+  return typeof ops.status === "function" &&
+      typeof ops.setEnabled === "function" &&
+      typeof ops.connect === "function"
+    ? (ops as WifiOps)
+    : null;
+}
+
+function wifiStatus(): WifiStatus | null {
+  const ops = wifiHost();
+  if (!ops) return null;
+  try {
+    return JSON.parse(ops.status()) as WifiStatus;
+  } catch {
+    return null;
+  }
+}
+
+function scanNetworks(): boolean {
+  return wifiHost()?.scan?.() ?? false;
+}
 
 const COUNTER_PATH = "counter.json";
 const FRAMES_PER_SECOND = 30;
