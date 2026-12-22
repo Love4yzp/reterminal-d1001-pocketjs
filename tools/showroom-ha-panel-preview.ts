@@ -40,18 +40,17 @@ function wasmPath(): string {
 function compile() {
   const result = Bun.spawnSync([
     resolve(root, "tools/pocket"), "compile",
-    "--manifest", resolve(root, "apps/showroom-ha-panel/pocket.app.json"),
-    "--host-config", resolve(root, "programs/reterminal-d1001/pocket.host.config.ts"),
+    "--config", resolve(root, "apps/showroom-ha-panel/pocket.host.config.ts"),
     "--project-root", resolve(root, "apps/showroom-ha-panel"),
     "--outdir", buildDirectory,
-    "--output", `${buildDirectory}.pocket`,
+    "--output", `${buildDirectory}.pkb`,
   ], { cwd: root, stdout: "pipe", stderr: "pipe" });
   if (!result.success) throw new Error(`compile failed\n${result.stdout}${result.stderr}`);
-  // Guard the bytes app:push writes: the whole .pocket bundle as a PKAP extent.
-  const bundle = statSync(`${buildDirectory}.pocket`).size;
+  // Guard the bytes app:push writes: the whole .pkb bundle as a PKAP extent.
+  const bundle = statSync(`${buildDirectory}.pkb`).size;
   const partition = readAppsPartition(resolve(root, "programs/reterminal-d1001/partitions.csv")).size;
   const headroom = assertFitsApps(bundle, partition);
-  console.log(`compiled showroom-ha-panel: .pocket ${bundle} bytes, PKAP extent ${pkapExtentBytes(bundle)}/${partition}, headroom ${headroom}`);
+  console.log(`compiled showroom-ha-panel: .pkb ${bundle} bytes, PKAP extent ${pkapExtentBytes(bundle)}/${partition}, headroom ${headroom}`);
 }
 
 export type Touch = readonly [number, number] | null;
