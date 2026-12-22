@@ -187,27 +187,3 @@ export function parseLightEntity(body: string, fallback: LightState): LightState
     light.colorTempKelvin = Math.round(attributes.color_temp_kelvin);
   return light;
 }
-
-export type SensorEntityResult =
-  | { status: "live"; value: number | string }
-  | { status: "unavailable"; value: null }
-  | null;
-
-export function parseSensorEntity(body: string): SensorEntityResult {
-  let entity: { state?: unknown };
-  try {
-    entity = JSON.parse(body) as typeof entity;
-  } catch {
-    return null;
-  }
-  if (typeof entity !== "object" || entity === null) return null;
-  if (entity.state === "unavailable" || entity.state === "unknown")
-    return { status: "unavailable", value: null };
-  if (typeof entity.state === "number")
-    return Number.isFinite(entity.state) ? { status: "live", value: entity.state } : null;
-  if (typeof entity.state !== "string" || entity.state.length === 0) return null;
-  const numeric = Number(entity.state);
-  return Number.isFinite(numeric)
-    ? { status: "live", value: numeric }
-    : { status: "live", value: entity.state };
-}

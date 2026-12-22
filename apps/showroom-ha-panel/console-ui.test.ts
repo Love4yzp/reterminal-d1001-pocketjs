@@ -7,11 +7,25 @@ const productionFiles = [
   "showroom.ts",
   "ui/home-screen.tsx",
   "ui/landscape-screen.tsx",
-  "ui/showroom-cards.tsx",
   "ui/console-controls.tsx",
 ];
 
 describe("showroom console UI", () => {
+  test("sensor details show loading dots only for a pending null value", () => {
+    for (const path of ["ui/sensors-screen.tsx"]) {
+      const source = readFileSync(new URL(path, import.meta.url), "utf8");
+      const condition = source.match(/\{([^{}]+)\? <LoadingDots/)!;
+      expect(condition, path).not.toBeNull();
+      const showsDots = new Function("reading", `return ${condition[1]};`);
+      for (const status of ["pending", "unavailable", "offline", "live", "stale", "mock"]) {
+        for (const value of [null, 21]) {
+          expect(Boolean(showsDots(() => ({ value, status }))), `${path}: ${status}/${value}`)
+            .toBe(value === null && status === "pending");
+        }
+      }
+    }
+  });
+
   test("has no user-facing scenes or local scene execution state", () => {
     for (const path of productionFiles) {
       const source = readFileSync(new URL(path, import.meta.url), "utf8");

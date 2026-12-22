@@ -15,6 +15,31 @@ describe("light presentation", () => {
     expect(lightInfo(state, "remote").name).toBe("展厅主灯");
   });
 
+  test("stops showing loading dots when HA is connected and the light is offline, unavailable or errored", () => {
+    const base = createInitialPanelState();
+    const unconfigured = reducePanel(base, {
+      type: "ha", haConfigured: true, haConnected: true, haLightConfigured: false,
+    });
+    expect(lightStatusText(unconfigured, "remote")).toBe("不可用");
+    expect(lightStatusText(unconfigured, "remote", "en")).toBe("Unavailable");
+
+    const pending = reducePanel(base, {
+      type: "ha", haConfigured: true, haConnected: true, haLightConfigured: true,
+    });
+    expect(lightStatusText(pending, "remote")).toBe("");
+
+    const unavailable = reducePanel(pending, {
+      type: "entity-error", domain: "light", key: "remote", availability: "unavailable", error: "unavailable",
+    });
+    expect(lightStatusText(unavailable, "remote")).toBe("不可用");
+
+    const errored = reducePanel(pending, {
+      type: "entity-error", domain: "light", key: "remote", availability: "offline", error: "HTTP 503",
+    });
+    expect(lightStatusText(errored, "remote")).toBe("更新失败");
+    expect(lightStatusText(errored, "remote", "en")).toBe("Update failed");
+  });
+
   test("light color carries hue and saturation in ABGR", () => {
     expect(lightColor({ on: true, brightness: 255, hue: 0, saturation: 100 })).toBe(0xff0000ff);
     expect(lightColor({ on: true, brightness: 255, hue: 0, saturation: 0 })).toBe(0xffffffff);

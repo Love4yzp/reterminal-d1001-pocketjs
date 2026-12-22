@@ -31,6 +31,7 @@ export function lightStatusText(state: PanelState, lightId: LightId, language: L
   if (availability === "stale") return pick(language, "过期", "Stale");
   if (availability === "unavailable") return pick(language, "不可用", "Unavailable");
   if (state.lightErrors[lightId]) return pick(language, "更新失败", "Update failed");
+  if (availability === "offline" && state.haConnected) return pick(language, "不可用", "Unavailable");
   if (!isLightAvailable(state, lightId) && availability !== "read-only") return UNAVAILABLE_TEXT;
   const light = state.lights[lightId];
   const value = light.on

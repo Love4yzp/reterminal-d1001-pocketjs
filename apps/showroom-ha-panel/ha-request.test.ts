@@ -10,7 +10,6 @@ import {
   createSetLightStateRequest,
   FIRST_WEATHER_TEMPLATE,
   parseLightEntity,
-  parseSensorEntity,
 } from "./ha-request";
 import type { HaConfig, HttpRequest } from "./ha-request";
 import type { LightState } from "./model";
@@ -188,19 +187,5 @@ describe("keyed entities and input_button services", () => {
   test("rejects arbitrary service domains and malformed button ids", () => {
     expect(() => createPressButtonRequest(config, "scene.welcome")).toThrow("unsupported");
     expect(() => createPressButtonRequest(config, "input_button_missing_dot")).toThrow("entity");
-  });
-});
-
-describe("HA sensor entity parsing", () => {
-  test("converts numeric strings to finite numbers and preserves text states", () => {
-    expect(parseSensorEntity(JSON.stringify({ state: "21.50" }))).toEqual({ status: "live", value: 21.5 });
-    expect(parseSensorEntity(JSON.stringify({ state: "normal" }))).toEqual({ status: "live", value: "normal" });
-  });
-
-  test("distinguishes unavailable and malformed responses", () => {
-    expect(parseSensorEntity(JSON.stringify({ state: "unavailable" }))).toEqual({ status: "unavailable", value: null });
-    expect(parseSensorEntity(JSON.stringify({ state: "unknown" }))).toEqual({ status: "unavailable", value: null });
-    expect(parseSensorEntity("bad json")).toBeNull();
-    expect(parseSensorEntity(JSON.stringify({}))).toBeNull();
   });
 });
