@@ -9,8 +9,7 @@ From the repository root:
 ```sh
 bun test apps/ha-panel tools/screen-state.test.ts tools/partitions.test.ts
 bun run fonts --check
-bun run pocket check --manifest apps/ha-panel/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts
+bun run pocket check --config apps/ha-panel/pocket.host.config.ts
 bun run app:push apps/ha-panel --wifi <device-ip>
 ```
 

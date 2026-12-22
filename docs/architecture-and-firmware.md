@@ -9,7 +9,7 @@ As defined in [`AGENTS.md`](../AGENTS.md), hardware ownership and application it
 1. **Firmware & BSP layer** ([`platforms/esp-idf`](../platforms/esp-idf), [`programs/reterminal-d1001`](../programs/reterminal-d1001)): Owns hardware drivers, input arbitration, Wi-Fi preset management, storage, and native capabilities. Features are implemented, hardware-validated, and registered in [`programs/reterminal-d1001/pocket.host.json`](../programs/reterminal-d1001/pocket.host.json) before apps can consume them.
    - `d1001_board` initializes I2C buses, PCA9535, panel power/reset, the DPI panel, and backlight; it returns handles, creates no tasks, and has no LVGL dependency.
    - Other native components: `d1001_audio`, `d1001_power`, `d1001_imu`, `d1001_camera`, `pocket_fs_esp`, `pocket_http_esp`, `pocket_wifi_esp`, `pocket_worker_esp`, `pocket_hot_push_esp`.
-2. **Guest application layer** (`apps/*`): Apps run inside an isolated `quickjs-ng 0.14.0` realm, declare required capabilities in `pocket.app.json`, and call only registered host capabilities and status APIs. Apps never hold Wi-Fi credentials or access raw hardware buses.
+2. **Guest application layer** (`apps/*`): Apps run inside an isolated `quickjs-ng 0.14.0` realm, declare required capabilities in `pocket.host.config.ts`, and call only registered host capabilities and status APIs. Apps never hold Wi-Fi credentials or access raw hardware buses.
 3. **Device data boundary**: Deployment credentials and per-device entity maps live in the `storage` partition (`data.fs` per-slot isolation) or git-ignored `programs/reterminal-d1001/sdkconfig.local`, never inside committed app packages.
 
 ### Host capabilities (registered vs. expanding)
