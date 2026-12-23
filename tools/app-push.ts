@@ -7,10 +7,9 @@ import { assertFitsApps, PKAP_HEADER_BYTES as HEADER_BYTES, pkapPages } from "./
 
 const root = resolve(import.meta.dir, "..");
 const buildDirectory = resolve(root, ".pocket-build/apps");
-const hostConfig = resolve(root, "programs/reterminal-d1001/pocket.host.config.ts");
 const partitionsPath = resolve(root, "programs/reterminal-d1001/partitions.csv");
 
-const MIN_PACKAGE_BYTES = 40;
+const MIN_PACKAGE_BYTES = 72;
 
 interface Options {
   appDirectory?: string;
@@ -22,8 +21,8 @@ interface Options {
 
 function usage() {
   console.log("usage: bun run app:push <app-directory> [--wifi <ip>] [--image-dir <path>]\n" +
-    "       bun run app:push --package <existing.pocket> --slot <manifest-id> [--wifi <ip>] [--image-dir <path>]\n\n" +
-    "Compile an app or reuse a package, then write its PKAP v1 short image.\n" +
+    "       bun run app:push --package <existing.pkb> --slot <app-id> [--wifi <ip>] [--image-dir <path>]\n\n" +
+    "Compile an app or reuse a .pkb bundle, then write its PKAP v1 short image.\n" +
     "The serial port defaults to /dev/ttyACM0; set D1001_PORT to override it.\n" +
     "Wi-Fi uses port 8080 and requires a non-empty D1001_WIFI_TOKEN.\n" +
     "image-dir defaults to .pocket-build/apps; secret provisioning must use tmpfs.");
@@ -70,30 +69,29 @@ async function run(command: string[]) {
 
 async function compileApp(directory: string): Promise<{ packagePath: string; id: string }> {
   const appDirectory = resolve(directory);
-  const manifestPath = resolve(appDirectory, "pocket.app.json");
-  let manifest: unknown;
+  const configPath = resolve(appDirectory, "pocket.host.config.ts");
+  let loaded: { default?: { app?: { id?: unknown; output?: unknown } } };
   try {
-    manifest = await Bun.file(manifestPath).json();
+    loaded = await import(configPath);
   } catch (error) {
-    throw new Error(`cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`cannot load ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const value = manifest as { id?: unknown; app?: { output?: unknown } };
-  if (typeof value?.id !== "string" || !value.id) throw new Error(`${manifestPath} requires a non-empty id`);
-  if (typeof value.app?.output !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(value.app.output))
-    throw new Error(`${manifestPath} requires an app.output filename without path separators`);
-  const output = value.app.output;
-  const packagePath = resolve(buildDirectory, `${output}.pocket`);
+  const app = loaded?.default?.app;
+  if (typeof app?.id !== "string" || !app.id) throw new Error(`${configPath} requires a non-empty app.id`);
+  if (typeof app.output !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(app.output))
+    throw new Error(`${configPath} requires a valid app.output name`);
+  const output = app.output;
+  const packagePath = resolve(buildDirectory, `${output}.pkb`);
   const started = performance.now();
   await run([
     resolve(root, "tools/pocket"), "compile",
-    "--manifest", manifestPath,
-    "--host-config", hostConfig,
+    "--config", configPath,
     "--project-root", appDirectory,
     "--outdir", resolve(buildDirectory, output),
     "--output", packagePath,
   ]);
   console.log(`compile: ${(performance.now() - started).toFixed(0)} ms`);
-  return { packagePath, id: value.id };
+  return { packagePath, id: app.id };
 }
 
 function shortImage(packageBytes: Uint8Array, id: string, partitionSize: number) {

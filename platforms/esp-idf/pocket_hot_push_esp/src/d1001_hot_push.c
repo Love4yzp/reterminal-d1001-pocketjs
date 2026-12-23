@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "d1001_slot.h"
 #include "d1001_wifi.h"
 #include "esp_heap_caps.h"
 #include "esp_http_server.h"
@@ -36,7 +37,7 @@
 #define HEADER_MAGIC 0x50414b50U
 #define HEADER_VERSION 1U
 #define STATE_LIVE 0xffffffffU
-#define MIN_PACKAGE_BYTES 40U
+#define MIN_PACKAGE_BYTES 72U
 #define RECEIVE_CHUNK_BYTES 16384U
 #define HOT_PUSH_PORT 8080
 
@@ -159,8 +160,10 @@ static const char *validate_image(const uint8_t *image, size_t image_size,
     ESP_LOGW(TAG, "package admission failed: %ld", (long)status);
     return "package_open_failed";
   }
+  char slot[17];
   if (opened->package_hash != hash ||
-      memcmp(opened->slot, image + 32U, 16U) != 0)
+      !d1001_slot_for_app_id(opened->app_id, opened->app_id_length, slot) ||
+      memcmp(slot, image + 32U, 16U) != 0)
     return "facts_mismatch";
 
   *package_size = size;

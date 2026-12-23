@@ -21,8 +21,7 @@ MOCK_OPS_TOKEN="ops-demo-token" bun run ops:mock
 # 2. Verify tests, CJK font subset, manifest, and desktop WASM screenshots
 bun test apps/field-ops-panel tools/partitions.test.ts
 bun run ops:fonts --check
-bun run pocket check --manifest apps/field-ops-panel/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts
+bun run pocket check --config apps/field-ops-panel/pocket.host.config.ts
 bun run ops:preview --all
 
 # 3. Push app-only PKAP delta to D1001 (~3 seconds)

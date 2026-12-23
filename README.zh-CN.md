@@ -1,6 +1,6 @@
 # PocketJS for reTerminal D1001
 
-![PocketJS](https://img.shields.io/badge/PocketJS-0.16.0-0ea5e9)
+![PocketJS](https://img.shields.io/badge/PocketJS-0.18.0-0ea5e9)
 ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-6.2-E7352C)
 ![Target](https://img.shields.io/badge/Target-ESP32--P4%20%7C%20reTerminal%20D1001-22c55e)
 ![Runtime](https://img.shields.io/badge/Runtime-QuickJS--ng%200.14.0-f59e0b)
@@ -70,7 +70,7 @@ bun run app:push apps/ha-panel --wifi <device-ip>   # 需开启开发期 Wi-Fi �
 
 | 环节 | AI 辅助开发 | 手写 TypeScript 开发 | 对应文件 / 命令 |
 |---|---|---|---|
-| **1. 清单与界面** | 让 Agent 基于 [`apps/`](apps) 模板修改或新增页面，能力调用收敛在 [`pocket.host.json`](programs/reterminal-d1001/pocket.host.json) 范围内。 | 手动创建 `apps/<my-app>/pocket.app.json`、`main.tsx`（SolidJS 页面）及可选的 `worker.ts`（HTTP 轮询）。 | [`AGENTS.md`](AGENTS.md)、[`SKILL.md`](skills/pocketjs-app-dev/SKILL.md) |
+| **1. 清单与界面** | 让 Agent 基于 [`apps/`](apps) 模板修改或新增页面，能力调用收敛在 [`pocket.host.json`](programs/reterminal-d1001/pocket.host.json) 范围内。 | 手动创建 `apps/<my-app>/pocket.host.config.ts`、`main.tsx`（SolidJS 页面）及可选的 `worker.ts`（HTTP 轮询）。 | [`AGENTS.md`](AGENTS.md)、[`SKILL.md`](skills/pocketjs-app-dev/SKILL.md) |
 | **2. 字体与契约检查** | 文案变更后由 Agent 刷新中文确定性字体子集，并校验能力声明与 `7 MiB` 分区余量。 | 涉及中文显示时运行字体子集脚本，再执行能力与分区预算检查。 | [`apps/field-ops-panel/fonts/tool.ts`](apps/field-ops-panel/fonts/tool.ts)、`bun run pocket check` |
 | **3. 本地测试与截图** | Agent 运行对应单测及 `--smoke` / `--all` WASM 预览并核对截图。 | 编写 `*.test.ts` 与 [`tools/`](tools) 预览脚本，脱离真机验证 `400×640` 与 `640×400` 排版及触控。 | `bun test`、[`tools/ha-panel-preview.ts`](tools/ha-panel-preview.ts) |
 | **4. 增量部署** | 通过 `app:push` 仅更新应用包；仅改动 C/ESP-IDF 代码时才重编并烧录固件。 | 将编译后的 `PKAP v1` 包差量写入 `apps` 分区（`0x510000`）。 | `bun run app:push apps/<app>`、`idf.py -C programs/reterminal-d1001 flash monitor` |
@@ -78,8 +78,7 @@ bun run app:push apps/ha-panel --wifi <device-ip>   # 需开启开发期 Wi-Fi �
 手动执行宿主契约与容量检查命令：
 
 ```sh
-bun run pocket check --manifest apps/<my-app>/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts
+bun run pocket check --config apps/<my-app>/pocket.host.config.ts
 ```
 
 ## 硬件能力与 BSP 接入状态

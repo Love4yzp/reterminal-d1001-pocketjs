@@ -31,7 +31,7 @@ After each edit, run only the checks that apply:
 | Changed | Command |
 |---|---|
 | Any CJK text | `bun run fonts` (`ha-panel`), `bun run showroom:fonts` (`showroom-ha-panel`), or `bun run ops:fonts` (`field-ops-panel`) |
-| Any app source | `bun run pocket check --manifest apps/<app>/pocket.app.json --host-config programs/reterminal-d1001/pocket.host.config.ts` |
+| Any app source | `bun run pocket check --config apps/<app>/pocket.host.config.ts` |
 | Pure logic in a `*.ts` with tests | `bun test apps/<app>` |
 | A screen | `bun run <preview> --only=<shot>[,<shot>]` (`preview`, `showroom:preview`, or `ops:preview`); add `--landscape` for that orientation |
 | Startup or home screen | Use the app's preview command with `--smoke` |

@@ -1,5 +1,3 @@
-import { deviceStatus, setBrightness } from "@pocketjs/framework/device";
-import { wifiStatus, type WifiStatus } from "@pocketjs/framework/wifi";
 import { readLocalHaConfig } from "./ha-local";
 import { pick, type Language } from "./i18n";
 import type { PanelHaConfig } from "./protocol";
@@ -290,20 +288,91 @@ export interface NetworkInfo {
   rssi: number | null;
 }
 
+interface DeviceOps {
+  status(): string;
+  setBrightness(percent: number): boolean;
+}
+
+interface DeviceStatus {
+  display?: { brightness?: number };
+}
+
+interface WifiOps {
+  status(): string;
+  setEnabled(on: boolean): boolean;
+  connect(slot: number): boolean;
+  nextPreset?(): boolean;
+}
+
+interface WifiStatus {
+  state?: string;
+  ssid?: string;
+  address?: string;
+  strength?: number;
+  rssi?: number;
+}
+
+function deviceOps(): DeviceOps | null {
+  const ns = (globalThis as { device?: unknown }).device;
+  if (!ns || typeof ns !== "object") return null;
+  const ops = ns as Partial<DeviceOps>;
+  return typeof ops.status === "function" && typeof ops.setBrightness === "function"
+    ? (ops as DeviceOps)
+    : null;
+}
+
+function deviceStatus(): DeviceStatus | null {
+  const ops = deviceOps();
+  if (!ops) return null;
+  try {
+    return JSON.parse(ops.status()) as DeviceStatus;
+  } catch {
+    return null;
+  }
+}
+
+function setBrightness(value: number): boolean {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  return deviceOps()?.setBrightness(clamped) ?? false;
+}
+
+function wifiOps(): WifiOps | undefined {
+  const ns = (globalThis as { wifi?: unknown }).wifi;
+  return ns && typeof ns === "object" ? (ns as WifiOps) : undefined;
+}
+
+function wifiStatus(): WifiStatus | null {
+  const ops = wifiOps();
+  if (
+    !ops ||
+    typeof ops.status !== "function" ||
+    typeof ops.setEnabled !== "function" ||
+    typeof ops.connect !== "function"
+  )
+    return null;
+  try {
+    return JSON.parse(ops.status()) as WifiStatus;
+  } catch {
+    return null;
+  }
+}
+
 export function readNetwork(language: Language = "zh"): NetworkInfo {
   const fallback = notConnectedText(language);
-  let status: (WifiStatus & { rssi?: number }) | null = null;
+  let status: WifiStatus | null = null;
   try {
-    status = wifiStatus() as (WifiStatus & { rssi?: number }) | null;
+    status = wifiStatus();
   } catch {
     status = null;
   }
   const connected = status?.state === "connected" && typeof status.ssid === "string" && status.ssid.length > 0;
   return {
     connected,
-    ssid: connected ? status!.ssid : fallback,
+    ssid: connected ? status!.ssid! : fallback,
     address: connected && status!.address ? status!.address : fallback,
-    strength: connected ? Math.max(0, Math.min(3, Math.round(status!.strength))) : 0,
+    strength: connected && typeof status!.strength === "number"
+      ? Math.max(0, Math.min(3, Math.round(status!.strength)))
+      : 0,
     rssi: connected && typeof status!.rssi === "number" && Number.isFinite(status!.rssi)
       ? Math.round(status!.rssi)
       : null,
@@ -326,15 +395,6 @@ export function requestNextPreset(): boolean {
   } catch {
     return false;
   }
-}
-
-interface PresetWifiOps {
-  nextPreset?(): boolean;
-}
-
-function wifiOps(): PresetWifiOps | undefined {
-  const wifi = (globalThis as { wifi?: PresetWifiOps }).wifi;
-  return wifi && typeof wifi === "object" ? wifi : undefined;
 }
 
 /** Backlight percent, or null when the host has no device module. */

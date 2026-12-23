@@ -13,8 +13,7 @@ From the repository root:
 ```sh
 bun test apps/showroom-ha-panel tools/screen-state.test.ts tools/partitions.test.ts
 bun run showroom:fonts --check
-bun run pocket check --manifest apps/showroom-ha-panel/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts
+bun run pocket check --config apps/showroom-ha-panel/pocket.host.config.ts
 bun run pocket host export --config programs/reterminal-d1001/pocket.host.config.ts \
   --out .pocket-build/host-export/reterminal-d1001
 ```
@@ -91,11 +90,10 @@ The WASM core comes from `--wasm=<path>` or `POCKETJS_WASM`; `bun third_party/po
 A direct compile and extent check uses:
 
 ```sh
-bun run pocket compile --manifest apps/showroom-ha-panel/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts \
+bun run pocket compile --config apps/showroom-ha-panel/pocket.host.config.ts \
   --project-root apps/showroom-ha-panel \
   --outdir .pocket-build/export/showroom-ha-panel \
-  --output .pocket-build/export/showroom-ha-panel.pocket
+  --output .pocket-build/export/showroom-ha-panel.pkb
 ```
 
 Acceptance is `ceil((64 + packageSize)/65536)*65536 <= 0x700000`. The board's two internal-DMA staging buffers remain within their 128 KiB total budget. Generated build trees, screenshots and validation logs stay out of Git.

@@ -1,6 +1,6 @@
 # PocketJS for reTerminal D1001
 
-![PocketJS](https://img.shields.io/badge/PocketJS-0.16.0-0ea5e9)
+![PocketJS](https://img.shields.io/badge/PocketJS-0.18.0-0ea5e9)
 ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-6.2-E7352C)
 ![Target](https://img.shields.io/badge/Target-ESP32--P4%20%7C%20reTerminal%20D1001-22c55e)
 ![Runtime](https://img.shields.io/badge/Runtime-QuickJS--ng%200.14.0-f59e0b)
@@ -70,7 +70,7 @@ The repository supports coding-agent workflows (via `AGENTS.md` and the app-dev 
 
 | Stage | AI-Assisted Workflow | Manual TypeScript Workflow | Reference / Command |
 |---|---|---|---|
-| **1. Scaffold & UI** | Point an agent at an existing [`apps/`](apps) template; changes stay bounded by [`pocket.host.json`](programs/reterminal-d1001/pocket.host.json). | Create `apps/<my-app>/pocket.app.json`, `main.tsx` (SolidJS), and optional `worker.ts` (HTTP polling). | [`AGENTS.md`](AGENTS.md), [`SKILL.md`](skills/pocketjs-app-dev/SKILL.md) |
+| **1. Scaffold & UI** | Point an agent at an existing [`apps/`](apps) template; changes stay bounded by [`pocket.host.json`](programs/reterminal-d1001/pocket.host.json). | Create `apps/<my-app>/pocket.host.config.ts`, `main.tsx` (SolidJS), and optional `worker.ts` (HTTP polling). | [`AGENTS.md`](AGENTS.md), [`SKILL.md`](skills/pocketjs-app-dev/SKILL.md) |
 | **2. Fonts & Contract** | Agent updates CJK font subsets if text changed and validates manifest capabilities + flash budget. | Run the font subset script for CJK text, then validate manifest and `apps` partition budget (`7 MiB`). | [`apps/field-ops-panel/fonts/tool.ts`](apps/field-ops-panel/fonts/tool.ts), `bun run pocket check` |
 | **3. Local Verification** | Agent runs unit tests and inspects `--smoke` / `--all` WASM screenshots. | Write `*.test.ts` and a WASM preview script to test touch gestures and both orientations offline. | `bun test`, [`tools/ha-panel-preview.ts`](tools/ha-panel-preview.ts) |
 | **4. Device Push** | Push app-only PKAP v1 delta updates over USB/Wi-Fi; rebuild firmware only for C/IDF changes. | Compile and flash only the `apps` partition (`0x510000`) via `app:push`. | `bun run app:push apps/<app>`, `idf.py -C programs/reterminal-d1001 flash monitor` |
@@ -78,8 +78,7 @@ The repository supports coding-agent workflows (via `AGENTS.md` and the app-dev 
 Manual contract check command:
 
 ```sh
-bun run pocket check --manifest apps/<my-app>/pocket.app.json \
-  --host-config programs/reterminal-d1001/pocket.host.config.ts
+bun run pocket check --config apps/<my-app>/pocket.host.config.ts
 ```
 
 ## Hardware Capabilities & BSP Status

@@ -22,7 +22,7 @@ import { readAppsPartition } from "./partitions";
 
 const root = resolve(import.meta.dir, "..");
 const appDirectory = resolve(root, "apps/showroom-ha-panel");
-const hostConfig = resolve(root, "programs/reterminal-d1001/pocket.host.config.ts");
+const hostContract = resolve(root, "programs/reterminal-d1001/pocket.host.json");
 const partitionsPath = resolve(root, "programs/reterminal-d1001/partitions.csv");
 const APP_ID = "dev.pocket-nexus.d1001.showroom-ha-panel";
 const PUBLIC_SEED = resolve(appDirectory, "seed.example.json");
@@ -220,11 +220,10 @@ function run(command: string[]): void {
   if (!result.success) throw new Error(`${basename(command[0]!)} failed with exit code ${result.exitCode}`);
 }
 
-function compile(project: string, manifest: string, outdir: string, output: string): number {
+function compile(project: string, configPath: string, outdir: string, output: string): number {
   run([
     resolve(root, "tools/pocket"), "compile",
-    "--manifest", manifest,
-    "--host-config", hostConfig,
+    "--config", configPath,
     "--project-root", project,
     "--outdir", outdir,
     "--output", output,
@@ -256,48 +255,64 @@ function buildSeed(seedPath: string, out: string, normalized: string, seedId: st
   const project = resolve(out, "seed-project");
   mkdirSync(project, { recursive: true, mode: 0o700 });
   cpSync(appDirectory, project, { recursive: true });
-  const manifestPath = resolve(project, "pocket.app.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    id: string;
-    app: Record<string, unknown>;
-    engine: unknown;
-    domains?: unknown;
-  };
-  if (manifest.id !== APP_ID) throw new Error("showroom manifest id changed unexpectedly");
-  manifest.app.entry = "provision.tsx";
-  manifest.app.output = "showroom-ha-panel-provision";
-  manifest.app.viewport = { fixed: { logical: [[400, 640]], presentation: "native" } };
-  delete manifest.domains;
-  manifest.engine = { capabilities: { requires: ["data.fs", "text.glyphs.baked"] } };
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  const configPath = resolve(project, "pocket.host.config.ts");
+  const configSource = `import { defineHostConfig } from "@pocketjs/framework/host-config";
+
+export default defineHostConfig({
+  host: ${JSON.stringify(hostContract)},
+  app: {
+    id: ${JSON.stringify(APP_ID)},
+    title: "D1001 Showroom Provision Seed",
+    version: "0.1.0",
+    entry: "provision.tsx",
+    output: "showroom-ha-panel-provision",
+    framework: "solid",
+    tickHz: 30,
+    features: ["data.fs", "text.glyphs.baked"],
+    viewport: {
+      fixed: {
+        logical: [[400, 640]],
+        presentation: "native",
+      },
+    },
+  },
+});
+`;
+  writeFileSync(configPath, configSource, { mode: 0o600 });
   const generatedSeed = resolve(project, "seed.ts");
   writeFileSync(generatedSeed,
     `export const SEED_CONFIG_JSON = ${JSON.stringify(normalized)};\n` +
     `export const SEED_ID = ${JSON.stringify(seedId)};\n`, { mode: 0o600 });
   chmodSync(generatedSeed, 0o600);
-  const packagePath = resolve(out, "showroom-ha-panel-provision.pocket");
-  const bytes = compile(project, manifestPath, resolve(out, "seed-build"), packagePath);
+  const packagePath = resolve(out, "showroom-ha-panel-provision.pkb");
+  const bytes = compile(project, configPath, resolve(out, "seed-build"), packagePath);
   privatizeTree(out);
   console.log(`provision package bytes: ${bytes}; extent: ${packageExtent(bytes)}/${APPS_SIZE}`);
   return packagePath;
 }
 
-function buildNormal(out: string): { packagePath: string; bytes: number } {
-  const manifestPath = resolve(appDirectory, "pocket.app.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    id?: unknown;
-    app?: { entry?: unknown; output?: unknown };
-    engine?: { capabilities?: { requires?: unknown } };
+async function buildNormal(out: string): Promise<{ packagePath: string; bytes: number }> {
+  const configPath = resolve(appDirectory, "pocket.host.config.ts");
+  const loaded = await import(configPath) as {
+    default?: {
+      app?: {
+        id?: unknown;
+        entry?: unknown;
+        output?: unknown;
+        features?: unknown;
+      };
+    };
   };
-  const capabilities = manifest.engine?.capabilities?.requires;
-  if (manifest.id !== APP_ID || manifest.app?.entry !== "main.tsx" ||
-      manifest.app.output !== "showroom-ha-panel" || !Array.isArray(capabilities) ||
-      !capabilities.includes("data.fs"))
-    throw new Error("normal showroom manifest identity or data.fs capability is invalid");
-  const packagePath = resolve(out, "showroom-ha-panel.pocket");
+  const app = loaded?.default?.app;
+  const features = app?.features;
+  if (app?.id !== APP_ID || app.entry !== "main.tsx" ||
+      app.output !== "showroom-ha-panel" || !Array.isArray(features) ||
+      !features.includes("data.fs"))
+    throw new Error("normal showroom host config identity or data.fs feature is invalid");
+  const packagePath = resolve(out, "showroom-ha-panel.pkb");
   const bytes = compile(
     appDirectory,
-    manifestPath,
+    configPath,
     resolve(out, "normal-build"),
     packagePath,
   );
@@ -331,7 +346,7 @@ async function main() {
   const log = readFileSync(options.verifyLog!, "utf8");
   if (!hasVerificationMarker(log, seedId))
     throw new Error("slot-local seed readback is not verified; refusing to erase apps");
-  const normal = buildNormal(options.out);
+  const normal = await buildNormal(options.out);
   const normalBytes = new Uint8Array(await Bun.file(normal.packagePath).arrayBuffer());
   for (const tokenPath of options.rejectTokenFiles) {
     assertSecretFile(tokenPath);

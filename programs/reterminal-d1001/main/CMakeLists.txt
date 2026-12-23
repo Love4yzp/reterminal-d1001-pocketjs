@@ -33,5 +33,4 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)
 pocketjs_compile_app(
     TARGET ${COMPONENT_LIB}
     NAME app
-    MANIFEST "../../../apps/worker-http/pocket.app.json"
-    HOST_CONFIG "../pocket.host.config.ts")
+    HOST_CONFIG "../../../apps/worker-http/pocket.host.config.ts")

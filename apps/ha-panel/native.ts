@@ -1,5 +1,3 @@
-import { deviceStatus, setBrightness } from "@pocketjs/framework/device";
-import { wifiStatus } from "@pocketjs/framework/wifi";
 import type { PanelHaConfig } from "./protocol";
 import type { ScreenOffNative } from "./settings";
 
@@ -106,14 +104,79 @@ export interface NetworkInfo {
   strength: number;
 }
 
+interface DeviceOps {
+  status(): string;
+  setBrightness(percent: number): boolean;
+}
+
+interface DeviceStatus {
+  display?: { brightness?: number };
+}
+
+interface WifiOps {
+  status(): string;
+  setEnabled(on: boolean): boolean;
+  connect(slot: number): boolean;
+}
+
+interface WifiStatus {
+  state?: string;
+  ssid?: string;
+  address?: string;
+  strength?: number;
+}
+
+function deviceOps(): DeviceOps | null {
+  const ns = (globalThis as { device?: unknown }).device;
+  if (!ns || typeof ns !== "object") return null;
+  const ops = ns as Partial<DeviceOps>;
+  return typeof ops.status === "function" && typeof ops.setBrightness === "function"
+    ? (ops as DeviceOps)
+    : null;
+}
+
+function deviceStatus(): DeviceStatus | null {
+  const ops = deviceOps();
+  if (!ops) return null;
+  try {
+    return JSON.parse(ops.status()) as DeviceStatus;
+  } catch {
+    return null;
+  }
+}
+
+function setBrightness(value: number): boolean {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  return deviceOps()?.setBrightness(clamped) ?? false;
+}
+
+function wifiStatus(): WifiStatus | null {
+  const ns = (globalThis as { wifi?: unknown }).wifi;
+  if (!ns || typeof ns !== "object") return null;
+  const ops = ns as Partial<WifiOps>;
+  if (
+    typeof ops.status !== "function" ||
+    typeof ops.setEnabled !== "function" ||
+    typeof ops.connect !== "function"
+  )
+    return null;
+  try {
+    return JSON.parse(ops.status()) as WifiStatus;
+  } catch {
+    return null;
+  }
+}
+
 export function readNetwork(): NetworkInfo {
   const status = wifiStatus();
-  const connected = status?.state === "connected" && status.ssid.length > 0;
+  const connected = status?.state === "connected" && typeof status.ssid === "string" && status.ssid.length > 0;
   return {
     connected,
-    ssid: connected ? status!.ssid : NOT_CONNECTED_TEXT,
+    ssid: connected ? status!.ssid! : NOT_CONNECTED_TEXT,
     address: connected && status!.address ? status!.address : NOT_CONNECTED_TEXT,
-    strength: connected ? Math.max(0, Math.min(3, Math.round(status!.strength))) : 0,
+    strength: connected && typeof status!.strength === "number"
+      ? Math.max(0, Math.min(3, Math.round(status!.strength)))
+      : 0,
   };
 }
 

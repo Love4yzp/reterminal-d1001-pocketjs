@@ -12,6 +12,7 @@ typedef struct {
   esp_partition_mmap_handle_t mapping;
   void *copy;
   pocket_idf_package_facts facts;
+  char slot[17];
   uint64_t hash;
   bool external;
 } d1001_package;
